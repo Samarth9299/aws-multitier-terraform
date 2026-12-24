@@ -48,3 +48,9 @@ variable "desired_capacity" {
   type    = number
   default = 2
 }
+
+variable "alert_email" {
+  description = "Address that receives CloudWatch alarm emails (confirm the AWS email first). Empty = no emails."
+  type        = string
+  default     = ""
+}

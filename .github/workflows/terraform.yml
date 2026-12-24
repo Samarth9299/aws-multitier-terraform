@@ -34,4 +34,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: ShellCheck scripts
-        run: shellcheck scripts/deploy.sh scripts/check_lb.sh
+        run: shellcheck scripts/deploy.sh scripts/check_lb.sh scripts/test_alarm.sh

@@ -71,3 +71,13 @@ module "compute" {
   user_data             = local.user_data
   tags                  = local.tags
 }
+
+module "monitoring" {
+  source                  = "../../modules/monitoring"
+  name                    = local.name
+  alert_email             = var.alert_email
+  alb_arn_suffix          = module.compute.alb_arn_suffix
+  target_group_arn_suffix = module.compute.target_group_arn_suffix
+  asg_name                = module.compute.asg_name
+  tags                    = local.tags
+}

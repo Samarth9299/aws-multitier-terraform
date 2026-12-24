@@ -34,11 +34,12 @@ One `terraform apply` builds the whole environment in a few minutes, identically
 
 | Area | Implementation |
 |---|---|
-| Infrastructure as Code | Reusable modules: `vpc`, `security`, `iam`, `compute` |
+| Infrastructure as Code | Reusable modules: `vpc`, `security`, `iam`, `compute`, `monitoring` |
 | Networking | 2 public + 2 private subnets, route tables, IGW, NAT Gateway |
 | High availability | ALB across 2 AZs, ASG with ELB health checks and rolling instance refresh |
 | Scaling | Target-tracking policy keeps average CPU around 50% (2–4 instances) |
 | Security | App instances accept traffic **only from the ALB security group**, no SSH port open (access via SSM Session Manager), IMDSv2 required, IAM role limited to SSM + read-only on one S3 prefix |
+| Monitoring | CloudWatch alarms for unhealthy hosts, no healthy hosts, ALB 5xx errors and high CPU, sent by email through SNS |
 | State management | S3 backend with versioning, encryption, public-access block, DynamoDB state locking |
 | CI | GitHub Actions runs `terraform fmt`, `terraform validate` and ShellCheck on every push |
 
@@ -52,10 +53,12 @@ modules/
   security/         # ALB + app security groups
   iam/              # least-privilege EC2 role + instance profile
   compute/          # ALB, target group, launch template, ASG, scaling policy
+  monitoring/       # CloudWatch alarms + SNS email topic
 scripts/
   user_data.sh      # first-boot script: installs Nginx, writes /health
   deploy.sh         # init + validate + plan + apply (or --destroy)
   check_lb.sh       # shows requests being spread across instances
+  test_alarm.sh     # stops Nginx on one instance to trigger an alarm
 ```
 
 ## Prerequisites
@@ -92,7 +95,17 @@ cd ../..
 
 Open the printed `app_url`. Refresh a few times, or run `./scripts/check_lb.sh`, to see different instance IDs answering.
 
-### 4. Destroy (important – avoids charges)
+### 4. Test the alarms
+
+Set `alert_email` in `terraform.tfvars` before deploying, then click the confirmation link AWS emails you. Without that click, alarms still change state but no email arrives.
+
+```bash
+./scripts/test_alarm.sh
+```
+
+It stops Nginx on one instance. The `unhealthy-hosts` alarm should go to `ALARM`, and the Auto Scaling Group should then replace the instance. The `no-healthy-hosts` alarm can fire briefly during the first deploy, before any instance is healthy.
+
+### 5. Destroy (important – avoids charges)
 
 ```bash
 ./scripts/deploy.sh --destroy
@@ -109,4 +122,4 @@ The **NAT Gateway** and **ALB** are billed per hour, even on the free tier (roug
 - HTTPS listener with an ACM certificate and HTTP→HTTPS redirect
 - One NAT Gateway per AZ for production-grade availability
 - RDS in the private subnets for a full three-tier app
-- CloudWatch alarms + SNS notifications
+- Ship Nginx access and error logs to CloudWatch Logs

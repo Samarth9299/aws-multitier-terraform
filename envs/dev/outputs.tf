@@ -22,3 +22,11 @@ output "asg_name" {
 output "config_bucket" {
   value = module.iam.config_bucket
 }
+
+output "alarm_names" {
+  value = module.monitoring.alarm_names
+}
+
+output "aws_region" {
+  value = var.aws_region
+}
