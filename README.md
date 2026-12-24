@@ -105,6 +105,8 @@ Set `alert_email` in `terraform.tfvars` before deploying, then click the confirm
 
 It stops Nginx on one instance. The `unhealthy-hosts` alarm should go to `ALARM`, and the Auto Scaling Group should then replace the instance. The `no-healthy-hosts` alarm can fire briefly during the first deploy, before any instance is healthy.
 
+Allow three to four minutes for the alarm to fire. Results from a real run are in [docs/alarm-test.md](docs/alarm-test.md).
+
 ### 5. Destroy (important – avoids charges)
 
 ```bash
