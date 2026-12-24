@@ -1,6 +1,6 @@
 # AWS Multi-Tier Infrastructure with Terraform
 
-Reproducible AWS environment built from **modular Terraform**: a VPC with public and private subnets across two Availability Zones, an Internet Gateway and NAT Gateway, an Application Load Balancer, and an **Auto Scaling Group** of Nginx web servers in private subnets with **least-privilege IAM**. Terraform state is stored remotely in **S3 with DynamoDB locking**.
+Reproducible AWS environment built from **modular Terraform**: a VPC with public and private subnets across two Availability Zones, an Internet Gateway and NAT Gateway, an Application Load Balancer, and an **Auto Scaling Group** of Nginx web servers in private subnets with **least-privilege IAM**. Terraform state is stored remotely in **S3 with native state locking**.
 
 One `terraform apply` builds the whole environment in a few minutes, identically every time.
 
@@ -27,7 +27,7 @@ One `terraform apply` builds the whole environment in a few minutes, identically
   │   └────────────────────────────────┘  via NAT     │
   └───────────────────────────────────────────────────┘
 
-  Remote state:  S3 bucket (versioned, encrypted)  +  DynamoDB lock table
+  Remote state:  S3 bucket (versioned, encrypted, with a lock file)
 ```
 
 ## What it demonstrates
@@ -40,13 +40,13 @@ One `terraform apply` builds the whole environment in a few minutes, identically
 | Scaling | Target-tracking policy keeps average CPU around 50% (2–4 instances) |
 | Security | App instances accept traffic **only from the ALB security group**, no SSH port open (access via SSM Session Manager), IMDSv2 required, IAM role limited to SSM + read-only on one S3 prefix |
 | Monitoring | CloudWatch alarms for unhealthy hosts, no healthy hosts, ALB 5xx errors and high CPU, sent by email through SNS |
-| State management | S3 backend with versioning, encryption, public-access block, DynamoDB state locking |
+| State management | S3 backend with versioning, encryption, public-access block and native state locking (`use_lockfile`), so no DynamoDB table is needed |
 | CI | GitHub Actions runs `terraform fmt`, `terraform validate` and ShellCheck on every push |
 
 ## Repository layout
 
 ```
-bootstrap/          # one-time: S3 state bucket + DynamoDB lock table
+bootstrap/          # one-time: S3 state bucket
 envs/dev/           # the environment: wires the modules together
 modules/
   vpc/              # VPC, subnets, IGW, NAT, route tables
@@ -63,9 +63,9 @@ scripts/
 
 ## Prerequisites
 
-- AWS account and an IAM user/role with permission to create VPC, EC2, ELB, IAM, S3 and DynamoDB resources
+- AWS account and an IAM user/role with permission to create VPC, EC2, ELB, IAM and S3 resources
 - [AWS CLI](https://docs.aws.amazon.com/cli/) configured (`aws configure`)
-- [Terraform](https://developer.hashicorp.com/terraform/install) 1.5 or newer
+- [Terraform](https://developer.hashicorp.com/terraform/install) 1.11 or newer
 
 ## How to run
 
@@ -82,7 +82,7 @@ terraform output
 
 ```bash
 cd ../envs/dev
-cp backend.hcl.example backend.hcl            # paste bucket + table names from step 1
+cp backend.hcl.example backend.hcl            # paste the bucket name from step 1
 cp terraform.tfvars.example terraform.tfvars  # optional: change region, sizes, allowed IP
 ```
 

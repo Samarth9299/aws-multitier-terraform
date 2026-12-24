@@ -13,7 +13,8 @@ if [[ ! -f "$ENV_DIR/backend.hcl" ]]; then
 fi
 
 cd "$ENV_DIR"
-terraform init -input=false -backend-config=backend.hcl
+# -reconfigure: always use the settings in backend.hcl, even if this folder was set up with older ones.
+terraform init -reconfigure -input=false -backend-config=backend.hcl
 
 if [[ "${1:-}" == "--destroy" ]]; then
   terraform destroy -auto-approve
